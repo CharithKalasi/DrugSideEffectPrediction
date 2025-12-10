@@ -4,12 +4,12 @@ DETAILED CLASSIFICATION REPORT
 
 OVERALL METRICS:
 --------------------------------------------------------------------------------
-Micro F1 Score:      0.3979
-Macro F1 Score:      0.3313
-Micro Precision:     0.2675
-Micro Recall:        0.7765
-Per-Label Accuracy:  0.4537
-Hamming Loss:        0.5463
+Micro F1 Score:      0.4053
+Macro F1 Score:      0.3288
+Micro Precision:     0.2721
+Micro Recall:        0.7937
+Per-Label Accuracy:  0.4585
+Hamming Loss:        0.5415
 
 PER-CLASS METRICS (Top 20 by F1 Score):
 --------------------------------------------------------------------------------
@@ -20,20 +20,20 @@ Rank  Side Effect                              F1       Prec     Recall   Suppor
 3     Dermatitis                               0.8776   0.7818   1.0000   86      
 4     Headache                                 0.8542   0.7455   1.0000   82      
 5     Rash                                     0.8542   0.7455   1.0000   82      
-6     Dizziness                                0.8108   0.7009   0.9615   78      
-7     Hypersensitivity                         0.8066   0.6822   0.9865   74      
-8     Diarrhoea                                0.8043   0.6727   1.0000   74      
-9     Pruritus                                 0.8043   0.6727   1.0000   74      
+6     Dizziness                                0.8235   0.7064   0.9872   78      
+7     Diarrhoea                                0.8043   0.6727   1.0000   74      
+8     Pruritus                                 0.8043   0.6727   1.0000   74      
+9     Hypersensitivity                         0.7933   0.6762   0.9595   74      
 10    Asthenia                                 0.7640   0.6182   1.0000   68      
 11    Abdominal pain                           0.7356   0.5818   1.0000   64      
-12    Body temperature increased               0.7176   0.5648   0.9839   62      
+12    Body temperature increased               0.7294   0.5741   1.0000   62      
 13    Gastrointestinal pain                    0.7135   0.5545   1.0000   61      
-14    Gastrointestinal disorder                0.6826   0.5182   1.0000   57      
-15    Pain                                     0.6826   0.5182   1.0000   57      
-16    Fatigue                                  0.6667   0.5000   1.0000   55      
-17    Insomnia                                 0.6667   0.5096   0.9636   55      
-18    Dyspepsia                                0.6626   0.5047   0.9643   56      
-19    Somnolence                               0.6585   0.4909   1.0000   54      
-20    Nervous system disorder                  0.6585   0.4909   1.0000   54      
+14    Urticaria                                0.6905   0.5273   1.0000   58      
+15    Gastrointestinal disorder                0.6826   0.5182   1.0000   57      
+16    Pain                                     0.6826   0.5182   1.0000   57      
+17    Feeling abnormal                         0.6750   0.5347   0.9153   59      
+18    Dyspepsia                                0.6747   0.5091   1.0000   56      
+19    Fatigue                                  0.6667   0.5000   1.0000   55      
+20    Somnolence                               0.6543   0.4907   0.9815   54      
 
 ================================================================================

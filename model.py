@@ -1,4 +1,5 @@
 import os
+import sys
 import time
 import math
 import json
@@ -33,6 +34,13 @@ torch.manual_seed(SEED)
 CSV_PATH = "top300_sideeffects_dataset.csv"  # Your dataset
 X_PATH = "X_ecfp.npy"   # Will be created if doesn't exist
 Y_PATH = "y_labels.npy"  # Will be created if doesn't exist
+
+# Training mode control
+# Default to False but allow override via environment variable or command-line flag
+TRAIN_MODE = os.getenv("TRAIN_MODE", "False").lower() in ("1", "true", "yes")
+# Backward-compatible command-line flag: `python model.py --train`
+if "--train" in sys.argv:
+    TRAIN_MODE = True
 
 # Feature engineering options
 USE_COMBINED_FEATURES = True  # Set to True to use ECFP + RDKit descriptors (2248 dim)
@@ -911,6 +919,52 @@ def predict_side_effects(smiles: str, model: nn.Module, thresholds: np.ndarray,
     # Return top-k
     return predictions[:top_k]
 
+
+def load_trained_model():
+    """Load a previously trained model and its artifacts."""
+    model_path = os.path.join(CKPT_DIR, 'final_model.pt')
+    thresholds_path = os.path.join(CKPT_DIR, 'thresholds.npy')
+    label_names_path = os.path.join(CKPT_DIR, 'label_names.json')
+    
+    if not os.path.exists(model_path):
+        raise FileNotFoundError(
+            f"No trained model found at {model_path}. "
+            "Please train the model first by setting TRAIN_MODE = True"
+        )
+    
+    if not os.path.exists(thresholds_path):
+        raise FileNotFoundError(f"Thresholds file not found at {thresholds_path}")
+    
+    if not os.path.exists(label_names_path):
+        raise FileNotFoundError(f"Label names file not found at {label_names_path}")
+    
+    print("Loading trained model from checkpoints...")
+    
+    # Load label names to determine number of classes
+    with open(label_names_path, 'r') as f:
+        label_names = json.load(f)
+    
+    n_classes = len(label_names)
+    
+    # Initialize model with same architecture
+    model = MLP_MultiLabel(input_dim=INPUT_DIM, hidden_dims=HIDDEN_DIMS, 
+                        output_dim=n_classes, dropout=DROPOUT).to(DEVICE)
+    
+    # Load trained weights
+    model.load_state_dict(torch.load(model_path, map_location=DEVICE))
+    model.eval()
+    
+    # Load thresholds
+    thresholds = np.load(thresholds_path)
+    
+    print(f"✓ Model loaded successfully")
+    print(f"✓ Input dimension: {INPUT_DIM}")
+    print(f"✓ Number of side effects: {n_classes}")
+    print(f"✓ Thresholds loaded: {len(thresholds)}")
+    
+    return model, thresholds, label_names
+
+
 # -------------------------
 # Main execution
 # -------------------------
@@ -919,28 +973,48 @@ if __name__ == "__main__":
     torch.multiprocessing.freeze_support()
     
     try:
-        print("Starting drug side effect prediction training...")
-        start_time = time.time()
-        
-        model, thresholds, label_names = train_and_tune()
-        
-        end_time = time.time()
-        print(f"Total training time: {(end_time - start_time) / 60:.2f} minutes")
+        if TRAIN_MODE:
+            # Training mode: Train a new model
+            print("=" * 80)
+            print("TRAINING MODE: Training a new model...")
+            print("=" * 80)
+            start_time = time.time()
+            
+            model, thresholds, label_names = train_and_tune()
+            
+            end_time = time.time()
+            print(f"\nTotal training time: {(end_time - start_time) / 60:.2f} minutes")
+        else:
+            # Inference mode: Load existing model
+            print("=" * 80)
+            print("INFERENCE MODE: Loading saved model...")
+            print("=" * 80)
+            model, thresholds, label_names = load_trained_model()
         
         # Test prediction with example
-        test_smiles = "CC1(C)SCC(N1C(=O)OCC2=CC=CC=C2)C(=O)O"  # Aspirin
-        print(f"\nTesting prediction for: {test_smiles}")
+        print("\n" + "=" * 80)
+        print("TESTING PREDICTION")
+        print("=" * 80)
+        test_smiles = "CC1(C)SCC(N1C(=O)OCC2=CC=CC=C2)C(=O)O"  # Penicillin-like structure
+        print(f"SMILES: {test_smiles}")
         
         predictions = predict_side_effects(test_smiles, model, thresholds, label_names)
         
         if predictions:
-            print("Predicted side effects:")
+            print(f"\nPredicted side effects (top {len(predictions)}):")
             for i, (side_effect, prob, threshold) in enumerate(predictions, 1):
-                print(f"{i}. {side_effect} (prob: {prob:.3f}, threshold: {threshold:.3f})")
+                print(f"{i:2d}. {side_effect:30s} (prob: {prob:.3f}, threshold: {threshold:.3f})")
         else:
             print("No side effects predicted above threshold.")
+        
+        print("\n" + "=" * 80)
+        if TRAIN_MODE:
+            print("Training complete! Set TRAIN_MODE = False to use the saved model.")
+        else:
+            print("Prediction complete! To retrain, set TRAIN_MODE = True.")
+        print("=" * 80)
             
     except Exception as e:
-        print(f"Error during training: {e}")
+        print(f"\nError: {e}")
         import traceback
         traceback.print_exc()

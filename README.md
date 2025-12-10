@@ -1,320 +1,250 @@
-# Drug Side-Effect Prediction using AI
+# AI-Based Drug Side-Effect Prediction Using Molecular Fingerprints and Deep Learning
 
-This project uses deep learning to predict adverse drug reactions (ADRs) from molecular structure (SMILES strings). The model is trained on a multi-label dataset of 1,105 drugs with 299 different side effects.
+A deep learning system for predicting adverse drug reactions (ADRs) using Extended Connectivity Fingerprints (ECFP) molecular representations and multi-label classification.
 
-## 📊 Project Overview
+## Overview
 
-- **Task**: Multi-label classification of drug side effects
-- **Input**: Drug molecular structure (SMILES string)
-- **Features**: Extended-Connectivity Fingerprints (ECFP, 2048 bits)
-- **Model**: Multi-layer Perceptron (MLP) with focal loss for imbalanced classes
-- **Dataset**: 1,105 drugs × 299 side effects
-- **Performance**: Micro F1-score optimized with per-class threshold tuning
+This project develops a machine learning pipeline to predict multiple side effects for drugs based on their molecular structure. It combines:
+- **Molecular fingerprinting**: ECFP-4 representation of drug molecules
+- **Deep learning**: Multi-label classification using PyTorch
+- **Drug data enrichment**: ChEMBL and PubChem integration for SMILES canonicalization
+- **Web interface**: Flask-based drug lookup and prediction UI
 
-## 🗂️ Project Structure
+## Features
 
-```
-AI Project/
-├── model.py                    # Main training script
-├── predict.py                  # Inference script for predictions
-├── requirements.txt            # Python dependencies
-├── README.md                   # This file
-│
-├── Data/
-│   ├── top300_sideeffects_dataset.csv  # Main dataset (CID, SMILES, Drug, side effects)
-│   ├── X_ecfp.npy             # Pre-computed ECFP fingerprints (1105 × 2048)
-│   └── y_labels.npy           # Multi-label targets (1105 × 299)
-│
-├── Data Processing/           # ETL pipeline scripts
-│   ├── drug_names.csv
-│   ├── drug_smiles.csv
-│   ├── final_multilabel_ADR_dataset.csv
-│   ├── smiles_from_chembl.py
-│   ├── pubchem_for_missing.py
-│   └── Outliers_removal.py
-│
-└── checkpoints/               # Model checkpoints (created during training)
-    ├── best_model.pt          # Best model based on validation F1
-    ├── final_model.pt         # Final trained model
-    ├── thresholds.npy         # Per-class decision thresholds
-    ├── label_names.json       # Side effect names
-    └── inference_bundle.joblib # Complete inference bundle
-```
+- 📊 Multi-label prediction on 300+ side effects
+- 🔬 Molecular fingerprint-based features (ECFP-4)
+- 🧠 PyTorch neural network with optimized thresholds
+- 🌐 Interactive web interface for drug queries
+- 📈 Comprehensive performance metrics and visualizations
+- 🔄 Data processing pipeline for drug SMILES enrichment
 
-## 🚀 Quick Start
-
-### 1. Environment Setup
-
-**Option A: Using Conda (Recommended for RDKit)**
-```powershell
-# Create conda environment
-conda create -n drug-adr python=3.10 -y
-conda activate drug-adr
-
-# Install RDKit
-conda install -c conda-forge rdkit -y
-
-# Install PyTorch (CPU version)
-pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cpu
-
-# Or for GPU support (if you have CUDA)
-# pip install torch torchvision torchaudio --index-url https://download.pytorch.org/whl/cu118
-
-# Install other dependencies
-pip install -r requirements.txt
-```
-
-**Option B: Using pip only**
-```powershell
-# Create virtual environment
-python -m venv venv
-.\venv\Scripts\Activate.ps1
-
-# Install dependencies
-pip install -r requirements.txt
-```
-
-### 2. Verify Data
-
-Check that the preprocessed data files exist:
-```powershell
-# Should show X_ecfp.npy (1105, 2048) and y_labels.npy (1105, 299)
-python -c "import numpy as np; X = np.load('X_ecfp.npy'); y = np.load('y_labels.npy'); print(f'X: {X.shape}, y: {y.shape}')"
-```
-
-If files don't exist, they will be automatically generated from `top300_sideeffects_dataset.csv` during first training run.
-
-### 3. Train the Model
-
-```powershell
-# Basic training (20 epochs, ~5-10 minutes on CPU)
-python model.py
-```
-
-**Training Configuration** (edit `model.py` to customize):
-- Batch size: 32
-- Epochs: 20
-- Learning rate: 1e-3
-- Hidden layers: [1024, 512]
-- Dropout: 0.3
-- Loss: Multi-label Focal Loss with class weighting
-
-**Expected Output**:
-```
-Using device: cuda  # or cpu
-Dataset: 1105 samples, 2048 features, 299 classes
-Starting training...
-Epoch 1/20: Train Loss = 0.2847, Val F1 = 0.6234, Val Hamming = 0.0456
-...
-New best model saved with F1: 0.7123
-...
-Final Test Results:
-Micro F1: 0.7245
-Hamming Loss: 0.0389
-```
-
-### 4. Make Predictions
-
-Once training is complete, use the inference script:
-
-```powershell
-# Predict for Aspirin
-python predict.py --smiles "CC(=O)OC1=CC=CC=C1C(=O)O"
-
-# Show top 20 predictions
-python predict.py --smiles "CC(=O)OC1=CC=CC=C1C(=O)O" --top_k 20
-
-# Show all predictions above threshold
-python predict.py --smiles "CC(=O)OC1=CC=CC=C1C(=O)O" --show_all
-```
-
-**Example output**:
-```
-Loading trained model...
-Model loaded successfully. Device: cpu
-Number of side effects: 299
-
-Input SMILES: CC(=O)OC1=CC=CC=C1C(=O)O
-
-Predicted side effects (showing top 10):
---------------------------------------------------------------------------------
-  1. Nausea                                      | Prob: 0.8234 | Threshold: 0.4521
-  2. Headache                                    | Prob: 0.7891 | Threshold: 0.5012
-  3. Dizziness                                   | Prob: 0.7456 | Threshold: 0.4823
-  4. Abdominal pain                              | Prob: 0.7123 | Threshold: 0.4678
-  5. Vomiting                                    | Prob: 0.6892 | Threshold: 0.4892
-  ...
---------------------------------------------------------------------------------
-Total predicted side effects above threshold: 23
-```
-
-## 📈 Model Architecture
+## Project Structure
 
 ```
-Input: ECFP fingerprint (2048 bits)
-    ↓
-Linear(2048 → 1024) + BatchNorm + ReLU + Dropout(0.3)
-    ↓
-Linear(1024 → 512) + BatchNorm + ReLU + Dropout(0.3)
-    ↓
-Linear(512 → 299)
-    ↓
-Sigmoid → Multi-label probabilities (299 side effects)
+.
+├── app.py                          # Flask web application
+├── model.py                        # Neural network architecture
+├── predict.py                      # Inference module
+├── drug_lookup.py                  # Drug database queries
+├── generate_metrics.py             # Performance evaluation
+├── requirements.txt                # Python dependencies
+├── checkpoints/                    # Trained model files
+│   ├── best_model.pt              # Best performing model
+│   ├── final_model.pt             # Final trained model
+│   ├── inference_bundle.joblib    # Pre-processed inference data
+│   ├── label_names.json           # Side effect label mapping
+│   ├── thresholds.npy             # Optimized prediction thresholds
+│   └── training_history.json      # Training metrics
+├── Data Processing/               # ETL pipeline scripts
+│   ├── smiles_from_chembl.py      # Fetch SMILES from ChEMBL
+│   ├── pubchem_for_missing.py     # Backfill missing SMILES
+│   └── Outliers_removal.py        # Data cleaning
+├── static/                         # Web UI assets (CSS, JS)
+├── templates/                      # HTML templates
+└── plots/                         # Generated visualizations
 ```
 
-**Key Features**:
-- **Multi-label Focal Loss**: Handles class imbalance (some side effects are rare)
-- **Positive class weighting**: Up-weights rare side effects
-- **Per-class threshold tuning**: Each side effect gets optimal decision threshold
-- **Mixed precision training**: Faster training with AMP (if GPU available)
-- **Learning rate scheduling**: ReduceLROnPlateau based on validation F1
+## Installation
 
-## 📊 Dataset Information
+### Prerequisites
+- Python 3.8+
+- pip or conda
 
-- **Source**: `top300_sideeffects_dataset.csv`
-- **Samples**: 1,105 drugs
-- **Features**: 2,048-bit ECFP (Morgan fingerprint, radius=2)
-- **Labels**: 299 side effects (multi-label, binary)
-- **Class balance**: Highly imbalanced
-  - Min positives per class: 107
-  - Max positives per class: 945
-  - Mean positives per class: 263.3
+### Setup
 
-## 🔧 Advanced Usage
+1. **Clone the repository**
+   ```bash
+   git clone https://github.com/CharithKalasi/DrugSideEffectPrediction.git
+   cd DrugSideEffectPrediction
+   ```
 
-### Custom Training Configuration
+2. **Create a virtual environment** (recommended)
+   ```bash
+   # Windows (PowerShell)
+   python -m venv venv
+   .\venv\Scripts\Activate.ps1
+   
+   # Linux/macOS
+   python -m venv venv
+   source venv/bin/activate
+   ```
 
-Edit `model.py` to customize hyperparameters:
+3. **Install dependencies**
+   ```bash
+   pip install -r requirements.txt
+   ```
+
+4. **Verify setup**
+   ```bash
+   python validate_setup.py
+   ```
+
+## Quick Start
+
+### Web Interface
+
+Launch the interactive drug lookup and prediction interface:
+
+```bash
+python app.py
+```
+
+Access at `http://localhost:5000` in your browser.
+
+### Command-Line Predictions
+
+Get predictions for a drug:
 
 ```python
-# Training hyperparams
-BATCH_SIZE = 64        # Increase if you have more GPU memory
-EPOCHS = 50            # More epochs for better convergence
-LR = 5e-4              # Lower learning rate for fine-tuning
-WEIGHT_DECAY = 1e-4    # Stronger regularization
+from predict import predict_side_effects
 
-# Model architecture
-HIDDEN_DIMS = [2048, 1024, 512]  # Deeper network
-DROPOUT = 0.4          # Higher dropout for regularization
-
-# Class weighting
-POS_WEIGHT_MAX = 20.0  # Allow higher weights for rare classes
+# Predict side effects for a drug
+predictions = predict_side_effects("aspirin")
+print(predictions)
 ```
 
-### Using the Model Programmatically
+### View Results & Metrics
 
+Generate and display performance metrics:
+
+```bash
+python generate_metrics.py
+python view_results.py
+```
+
+## Data Processing Pipeline
+
+The `Data Processing/` folder contains scripts for enriching drug SMILES data:
+
+```bash
+cd "Data Processing"
+
+# 1. Fetch SMILES from ChEMBL
+python smiles_from_chembl.py
+
+# 2. Backfill missing SMILES from PubChem
+python pubchem_for_missing.py
+
+# 3. Apply data cleaning corrections
+python Outliers_removal.py
+```
+
+**Inputs/Outputs:**
+- `drug_names.csv` → `drug_smiles.csv` → `drug_smiles_completed.csv`
+- `final_multilabel_ADR_dataset.csv` → `final_multilabel_ADR_dataset_updated.csv`
+
+## Model Architecture
+
+The neural network for multi-label classification:
+- **Input**: ECFP-4 fingerprints (2048 features)
+- **Architecture**: 3-layer fully connected network with batch normalization
+- **Output**: 300+ binary predictions (one per side effect)
+- **Optimization**: Binary cross-entropy loss with label smoothing
+
+For details, see `model.py`.
+
+## Dependencies
+
+| Package | Version | Purpose |
+|---------|---------|---------|
+| `torch` | ≥2.0.0 | Deep learning framework |
+| `pandas` | ≥2.0.0 | Data manipulation |
+| `numpy` | ≥1.24.0 | Numerical computing |
+| `scikit-learn` | ≥1.3.0 | ML utilities & metrics |
+| `rdkit` | ≥2023.3.1 | Molecular fingerprinting |
+| `flask` | (implicit) | Web framework |
+| `tqdm` | ≥4.65.0 | Progress bars |
+| `joblib` | ≥1.3.0 | Serialization |
+| `matplotlib` | ≥3.7.0 | Visualization |
+| `seaborn` | ≥0.12.0 | Statistical plots |
+
+## Performance Metrics
+
+The model achieves strong multi-label classification performance on 300+ side effects:
+- Detailed metrics available in `plots/detailed_metrics.txt`
+- Confusion matrices and performance plots in `plots/`
+
+## Usage Examples
+
+### Example 1: Predict side effects for a drug
+```bash
+python app.py
+# Navigate to http://localhost:5000
+# Enter drug name to get predictions
+```
+
+### Example 2: Batch predictions
 ```python
-import torch
-import joblib
-from predict import load_model, predict_side_effects
+from predict import predict_side_effects
+import pandas as pd
 
-# Load model
-model, thresholds, label_names, device = load_model('checkpoints')
-
-# Predict for a SMILES string
-smiles = "CC(=O)OC1=CC=CC=C1C(=O)O"  # Aspirin
-predictions = predict_side_effects(
-    smiles, model, thresholds, label_names, device, top_k=10
-)
-
-# Process predictions
-for side_effect, prob, threshold in predictions:
-    print(f"{side_effect}: {prob:.3f}")
+drugs = ["aspirin", "ibuprofen", "acetaminophen"]
+for drug in drugs:
+    results = predict_side_effects(drug)
+    print(f"{drug}: {results['top_side_effects']}")
 ```
 
-### Re-generating Fingerprints from CSV
-
-If you need to regenerate `X_ecfp.npy` and `y_labels.npy`:
-
-```powershell
-# Delete existing files
-Remove-Item X_ecfp.npy, y_labels.npy
-
-# Run training (will regenerate them)
-python model.py
+### Example 3: Export results
+```bash
+python generate_metrics.py
+# Metrics exported to plots/detailed_metrics_table.csv
 ```
 
-## 📁 Data Processing Pipeline
+## Configuration
 
-The `Data Processing/` folder contains scripts for building the dataset from raw sources:
+Key parameters in `model.py`:
+- `BATCH_SIZE`: Training batch size (default: 32)
+- `LEARNING_RATE`: Optimizer learning rate (default: 0.001)
+- `THRESHOLD`: Prediction threshold (optimized per label, stored in `checkpoints/thresholds.npy`)
 
-1. **`smiles_from_chembl.py`**: Query ChEMBL for canonical SMILES
-2. **`pubchem_for_missing.py`**: Backfill missing SMILES from PubChem
-3. **`Outliers_removal.py`**: Apply manual corrections to ADR dataset
+## Troubleshooting
 
-See [`.github/copilot-instructions.md`](.github/copilot-instructions.md) for detailed pipeline documentation.
+**Issue**: RDKit import error
+- **Solution**: Ensure `rdkit` is installed: `pip install rdkit`
 
-## 🎯 Performance Metrics
+**Issue**: Model checkpoint not found
+- **Solution**: Verify checkpoint files exist in `checkpoints/` directory
 
-The model is evaluated using:
+**Issue**: Web app connection refused
+- **Solution**: Check if port 5000 is available or modify Flask port in `app.py`
 
-- **Micro F1-score**: Overall classification performance across all labels
-- **Hamming Loss**: Fraction of wrong labels (lower is better)
-- **Per-class threshold tuning**: Optimizes F1 for each side effect independently
+## Contributing
 
-**Typical Results** (after 20 epochs):
-- Validation F1: 0.70-0.75
-- Test F1: 0.70-0.75
-- Hamming Loss: 0.03-0.05
+Contributions welcome! Please:
+1. Fork the repository
+2. Create a feature branch
+3. Submit a pull request with a clear description
 
-## 🐛 Troubleshooting
+## License
 
-### RDKit Import Error
-```powershell
-# Install RDKit via conda (recommended)
-conda install -c conda-forge rdkit
+This project is open source. See LICENSE file for details.
+
+## Citation
+
+If you use this project in research, please cite:
+
+```bibtex
+@software{DrugSideEffectPrediction2024,
+  title={AI-Based Drug Side-Effect Prediction Using Molecular Fingerprints and Deep Learning},
+  author={Kalasi, Charith},
+  year={2024},
+  url={https://github.com/CharithKalasi/DrugSideEffectPrediction}
+}
 ```
 
-### CUDA Out of Memory
-```python
-# Reduce batch size in model.py
-BATCH_SIZE = 16  # or even 8
-```
+## References
 
-### Poor Predictions
-- Train for more epochs (increase `EPOCHS`)
-- Check if SMILES string is valid
-- Some molecules may be out of distribution
+- **RDKit**: Molecular fingerprinting - https://www.rdkit.org/
+- **ChEMBL**: Drug database - https://www.ebi.ac.uk/chembl/
+- **PubChem**: Chemical compound database - https://pubchem.ncbi.nlm.nih.gov/
+- **PyTorch**: Deep learning framework - https://pytorch.org/
 
-### Files Not Found
-```powershell
-# Ensure you're in the project root
-cd "d:\Career\Projects\AI Project"
+## Contact
 
-# Check files exist
-ls *.csv, *.npy
-```
-
-## 📚 References
-
-- **ECFP Fingerprints**: Rogers, D., & Hahn, M. (2010). Extended-connectivity fingerprints. *Journal of chemical information and modeling*, 50(5), 742-754.
-- **Focal Loss**: Lin, T. Y., et al. (2017). Focal loss for dense object detection. *ICCV*.
-- **RDKit**: Open-source cheminformatics toolkit - https://www.rdkit.org/
-
-## 📝 Citation
-
-If you use this code, please cite:
-```
-Drug Side-Effect Prediction using Deep Learning
-AI Project, 2025
-```
-
-## 🤝 Contributing
-
-Suggestions for improvement:
-- [ ] Add more sophisticated models (Transformers, Graph Neural Networks)
-- [ ] Implement cross-validation for more robust evaluation
-- [ ] Add SHAP/attention visualization for interpretability
-- [ ] Integrate with external databases (DrugBank, SIDER)
-- [ ] Build web interface for predictions
-
-## 📄 License
-
-This project is for educational and research purposes.
+For questions or issues, please open a GitHub issue or contact the maintainer.
 
 ---
 
-**Author**: AI Project Team  
-**Last Updated**: October 30, 2025  
-**Python Version**: 3.10+  
-**PyTorch Version**: 2.0+
+**Last Updated**: December 2024  
+**Status**: Active Development
